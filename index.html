@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en" data-v="20261223160250"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Grain bin inventory</title>
 <meta name="robots" content="noindex">
@@ -450,5 +450,16 @@ $('cInv').onclick=()=>{const q=qrcode(0,'M');q.addData(link());q.make();$('qr').
 $('cCopy').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('cCopy').textContent='Copied'}catch{$('cCopy').textContent='Could not copy'}};
 let sure=0;$('cOff').onclick=()=>{if(!sure){sure=1;$('cOff').textContent='Tap again to disconnect';return}S.disconnect()};
 for(const b of $('cd').querySelectorAll('[data-x]'))b.onclick=()=>$('cd').close();
+}
+
+/* pick up a new version of the page by itself: when it is opened or brought back, and every few minutes */
+{
+const V=document.documentElement.dataset.v;let last=0;
+const check=async()=>{if(document.hidden||Date.now()-last<20000)return;last=Date.now();
+ try{const t=await(await fetch(location.pathname,{cache:'no-cache'})).text(),n=(t.match(/data-v="(\d+)"/)||[])[1];
+  if(!n||n===V||sessionStorage.getItem('v')===n)return;
+  if(document.querySelector('dialog[open]')||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||''))return;
+  sessionStorage.setItem('v',n);location.reload()}catch{}};
+check();document.addEventListener('visibilitychange',check);addEventListener('pageshow',check);setInterval(check,180000);
 }
 </script></body></html>
