@@ -236,8 +236,8 @@ const num=v=>{const s=String(v).replace(/[,\s]/g,'');return /^\d*\.?\d+$/.test(s
 const f=n=>(+n||0).toLocaleString('en-CA',{maximumFractionDigits:1});
 const cn=c=>C[c]?.[1]||'Empty';
 const SHORT={blacklentil:'Blacks',greenlentil:'SGL',redlentil:'Reds'};
-/* fert is kept in tonnes; about 27.27 bu of bin space holds a tonne (3,000 bu = 110 mT) */
-const U=c=>c==='fert'?'mT':'bu',capIn=(b,c)=>c==='fert'?Math.round(b.cap/27.27):b.cap,low=c=>cn(c).toLowerCase();
+/* fert is kept in tonnes; 36.744 bu to the tonne (a 4,000 bu bin holds about 109 mT) */
+const U=c=>c==='fert'?'mT':'bu',capIn=(b,c)=>c==='fert'?Math.round(b.cap/36.744):b.cap,low=c=>cn(c).toLowerCase();
 /* Where each bin stands, read off the yard whiteboard photo. Numbers are x positions in the photo. */
 const TOP={16:162,17:295,18:431,19:560,20:720,21:855,22:981,23:1162,24:1300,25:1425,26:1545};
 const ROW=[139,268,389,510,642,765,881,995,1120,1260,1400,1536,1670,1807,1953];
@@ -320,7 +320,7 @@ function plan(){const b=get(cur),m=mode(),v=num($('amt').value),c=m==='out'?b.cr
  const a=Math.round((m==='set'?v:m==='in'?b.amt+v:b.amt-v)*10)/10,cp=capIn(b,c);
  if(a<0)return{err:`Only ${f(b.amt)} ${U(b.crop)} in this bin.`};
  if(a>0&&!c)return{a,err:'Pick a crop.'};
- const w=[];if(cp&&a>cp)w.push(`That is ${f(a-cp)} ${U(c)} over the bin's size.`);
+ const w=[];if(cp&&a>cp*(c==='fert'?1.02:1))w.push(`That is ${f(a-cp)} ${U(c)} over the bin's size.`);
  if(m==='in'&&b.amt&&c!==b.crop)w.push(`This bin has ${low(b.crop)} in it now. Saving will label all of it ${low(c)}.`);
  return{a,c:a?c:'',cp,w:w.join(' ')}}
 function preview(from){const b=get(cur);if(!b)return;const m=mode();
