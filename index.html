@@ -267,7 +267,7 @@ const sum=(a,k)=>a.reduce((t,b)=>t+(+b[k]||0),0);
 
 const has=b=>b.amt>0||b.full;
 function circle(b,q){const h=has(b),cp=capIn(b,b.crop),p=b.full?100:cp?Math.min(100,b.amt/cp*100):0,s=SHORT[b.crop]||cn(b.crop);
- const a=b.full||(cp&&b.amt===cp&&b.crop!=='fert')?'Full':f(b.amt).replace(',','')+(b.crop==='fert'?' mT':'');
+ const a=b.full?'Full':f(b.amt)+(b.crop==='fert'?' mT':'');
  const F=Math.min(20,q.d*.275)*(a.length>5?.86:1);
  const st=`--x:${q.x.toFixed(1)};--y:${q.y.toFixed(1)};--d:${q.d.toFixed(1)};--f:${F.toFixed(1)}`,n=b.note||(b.type==='fert'&&!h?'Fert bin':''),out=h?s:'';
  return `<button class="bin${h?' on':' mt'}${crop&&!(h&&b.crop===crop)?' dim':''}" style="${st}${h?`;--c:${C[b.crop]?.[2]||'#999'};--p:${p}%`:''}" data-k="b-${esc(b.id)}" data-b="${esc(b.id)}" title="Bin ${esc(b.name)}${b.cap?`, holds ${f(b.cap)} bu`:', size not set'}${b.note?`. ${esc(b.note)}`:''}" aria-label="Bin ${esc(b.name)}, ${h?`${esc(cn(b.crop))}, ${b.full?'full':f(b.amt)+' '+U(b.crop)}`:'empty'}"><b>${esc(b.name)}</b>${h?`<span>${a}</span>`:''}</button>${n||out?`<div class="nt" style="${st}">${out}${n?`<i>${esc(n)}</i>`:''}</div>`:''}`}
