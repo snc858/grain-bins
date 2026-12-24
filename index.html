@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-v="20261223160919"><head><meta charset="utf-8">
+<html lang="en" data-v="20261223213432"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Grain bin inventory</title>
 <meta name="robots" content="noindex">
@@ -33,8 +33,8 @@ input,select{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--
 /* the board is drawn on a 1240-wide plan; --u is one unit of it */
 #stage{position:relative;container-type:inline-size;--u:calc(100cqi/1240);margin-top:12px}
 #stage.big{--u:max(1px,calc(100cqi/1240))}
-.sc{--u:inherit;overflow-x:auto;padding-bottom:8px}
-#map{position:relative;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;width:calc(1240*var(--u));height:calc(var(--h)*var(--u));overflow:hidden}
+.sc{overflow-x:auto;padding-bottom:8px}
+#map{position:relative;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;width:calc(var(--pw,1240)*var(--u));height:calc(var(--h)*var(--u));overflow:hidden}
 #map h2{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));font-size:calc(21*var(--u));white-space:nowrap}
 #when{position:absolute;left:calc(1120*var(--u));top:calc(22*var(--u));display:flex;gap:calc(16*var(--u));align-items:center;font-size:calc(19*var(--u));color:var(--mute);line-height:1;white-space:nowrap}#when svg{height:calc(44*var(--u))}
 .bin{position:absolute;left:calc((var(--x) - var(--d)/2)*var(--u));top:calc((var(--y) - var(--d)/2)*var(--u));width:calc(var(--d)*var(--u));height:calc(var(--d)*var(--u));min-height:0;padding:0;border:max(1px,calc(1.5*var(--u))) solid var(--ring);border-radius:50%;font:inherit;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mark);background:var(--bg)}
@@ -55,13 +55,14 @@ textarea{width:100%;min-height:180px;font:inherit;font-size:16px;color:inherit;b
 </style>
 <main id="board">
 <div class="top"><h1>Grain bin inventory</h1>
-<div class="btns"><button id="view" hidden></button><button id="vGo">Value</button><button id="csv" hidden>Download CSV</button><button id="stat">Connecting</button><button id="add" class="go" disabled>Add bins</button></div>
+<div class="btns"><button id="yAdd" disabled>Add yard</button><button id="vGo">Value</button><button id="csv" hidden>Export</button><button id="stat">Connecting</button><button id="add" class="go" disabled>Add bins</button></div>
 </div>
-<nav id="nav" aria-label="Yards"><button data-t="home">Home</button><button data-t="fife">Fife Lake</button><button data-t="killdeer">Killdeer</button><button data-t="totals">Totals</button><button data-t="value">Value</button></nav>
+<nav id="nav" aria-label="Yards"></nav>
 <p id="msg" role="status">Loading your bins…</p>
 <p id="hint" hidden>Tap any bin to change what's in it.</p>
 <div id="phd"><div><h2 id="phT"></h2><p id="phS"></p></div></div>
-<div id="stage"><div class="sc" tabindex="0" role="region" aria-label="Bin board"><div id="map" style="--h:400"><div id="when"><span id="day" title="Last change"></span><svg viewBox="0 0 40 60" role="img" aria-label="North is up" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 34V4M12 13 20 4 28 13"/><text x="20" y="56" text-anchor="middle" font-size="18" font-weight="600" fill="currentColor" stroke="none">N</text></svg></div><div id="plan"></div></div></div>
+<div id="zm" role="group" aria-label="Zoom the bins" hidden><button id="yEd" hidden>Edit yard</button><button data-z="-" aria-label="Zoom out">−</button><button data-z="fit">Fit all</button><button data-z="+" aria-label="Zoom in">+</button></div>
+<div id="stage"><div class="sc" id="sc" tabindex="0" role="region" aria-label="Bin board"><div id="map" style="--h:400"><div id="when"><span id="day" title="Last change"></span><svg viewBox="0 0 40 60" role="img" aria-label="North is up" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 34V4M12 13 20 4 28 13"/><text x="20" y="56" text-anchor="middle" font-size="18" font-weight="600" fill="currentColor" stroke="none">N</text></svg></div><div id="plan"></div></div></div>
 <section id="mid"><div class="yh"><h2>Totals</h2></div><div id="crops"></div><p id="sums"></p></section>
 <div id="list"></div>
 <section id="nts"><div class="yh"><h2>Notes</h2><button id="nEdit" disabled>Edit notes</button></div><p id="nb"></p><div class="yh" id="aH"><h2>Recent changes</h2></div><ul id="act"></ul></section></div>
@@ -78,6 +79,10 @@ textarea{width:100%;min-height:180px;font:inherit;font-size:16px;color:inherit;b
 </style>
 <style>
 #nav,#phd,#list{display:none}
+#zm{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}#yEd{margin-right:auto}.top button{white-space:nowrap;flex:none}#zm button{min-width:48px;padding:6px 12px}#zm button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sc{--u:var(--zu,inherit)!important}#stage.zm #mid,#stage.zm #nts{position:static!important;width:auto!important}
+#map h2 button{all:unset;cursor:pointer;font:inherit}#map h2 button:hover{text-decoration:underline}#map h2 button:focus-visible{outline:3px solid var(--act);outline-offset:3px}#map .none{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));margin:0;color:var(--mute);font-size:calc(17*var(--u))}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}.ck input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--act)}
 #list button{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;min-height:60px;padding:8px 6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;text-align:left;font-weight:500}
 #list b{font:600 20px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;grid-row:span 2;text-align:center}#list em{grid-column:2/-1;font-style:normal;font-size:15px;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
 #list span:last-of-type{font-variant-numeric:tabular-nums;font-weight:600}
@@ -88,12 +93,12 @@ textarea{width:100%;min-height:180px;font:inherit;font-size:16px;color:inherit;b
 body{background:var(--bg);padding-bottom:120px;-webkit-tap-highlight-color:transparent}
 button{touch-action:manipulation}
 #board{width:100%;margin:0;border:0;border-radius:0;box-shadow:none;padding:12px 14px}
-.top{flex-wrap:nowrap;gap:8px}.top h1{font-size:20px}.top .btns{flex-wrap:nowrap}.top button{padding:8px 12px}#view,#when,#plan h2{display:none}
-#nav{position:sticky;top:0;z-index:5;margin:10px -14px 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 10px;background:var(--bg);border-block:1px solid var(--rail)}
-#nav button{min-height:48px;padding:4px;border:0;font:600 15px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--mark)}
+.top{flex-wrap:nowrap;gap:8px}.top h1{font-size:20px}.top .btns{flex-wrap:nowrap}.top button{padding:8px 12px}#view,#yAdd,#when,#plan h2{display:none}
+#nav{position:sticky;top:0;z-index:5;margin:10px -14px 0;display:flex;overflow-x:auto;scrollbar-width:none;gap:2px;padding:6px 10px;background:var(--bg);border-block:1px solid var(--rail)}
+#nav button{flex:1 0 auto;min-height:48px;padding:4px 9px;white-space:nowrap;border:0;font:600 15px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--mark)}
 #nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #phd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 4px}#phd h2{font-size:24px}#phd p{margin:2px 0 0;color:var(--mute);font-size:15px}#phd svg{height:36px;color:var(--mute);flex:none}
-#stage,#stage.big{--u:var(--pu);margin-top:0}
+#stage{margin-top:0}#zm{margin:6px 0 8px}
 #map{width:calc(var(--w)*var(--u));margin-inline:auto}
 .sc{margin-inline:-14px;padding-inline:14px}
 #list{display:block;margin-top:10px}
@@ -132,7 +137,7 @@ summary{min-height:44px;padding-block:10px;font-weight:600;cursor:pointer}detail
 #setup{max-width:560px;margin:0 auto;padding:24px 18px 60px}#setup h1{font-size:28px;margin-bottom:8px}#setup h2{font-size:19px;margin:26px 0 8px}#setup form{display:grid;gap:12px}#setup{background:var(--bg);min-height:100vh}
 body.off{background:var(--bg)}body.off #board{display:none}#stat.bad{border-color:var(--bad)}#qr{background:#fff;padding:14px;border-radius:10px;width:min(280px,100%);margin:10px auto}#qr svg{display:block;width:100%;height:auto}
 #cd section{display:grid;gap:10px;margin-top:14px}
-@media(max-width:640px){.top h1{font-size:18px!important}.top button{padding:8px 10px!important;font-size:15px}}
+@media(max-width:640px){.top h1{font-size:16px!important;line-height:1.1}.top button{padding:8px 9px!important;font-size:15px}}
 </style>
 <section id="setup" hidden><h1>Grain bin inventory</h1><p id="sMsg">Joining? Scan the join code on the owner's phone with your camera, or paste the join link here.</p>
 <form id="jF"><label>Join link<input id="jL" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="go">Join</button></form>
@@ -159,6 +164,7 @@ body.off{background:var(--bg)}body.off #board{display:none}#stat.bad{border-colo
 <details id="det"><summary>Bin number, size and type</summary><div>
 <div class="two"><label>Bin<input id="dName" maxlength="20" autocomplete="off"></label><label>Size (bu)<input id="dCap" inputmode="numeric" autocomplete="off"></label></div>
 <label>Type<select id="dType"><option value="grain">Grain bin</option><option value="fert">Fert bin</option></select></label>
+<label class="ck" id="dNlL"><input type="checkbox" id="dNl">Start a new row at this bin</label>
 <p id="dErr" class="bad" role="status"></p>
 <div class="end"><button type="button" id="del" class="l">Remove bin</button><button type="button" id="dSave" class="go">Save bin details</button></div></div></details>
 </dialog>
@@ -168,9 +174,15 @@ body.off{background:var(--bg)}body.off #board{display:none}#stat.bad{border-colo
 <label>Yard<select id="aYard"></select></label>
 <div class="two"><label>From bin<input id="aFrom" inputmode="numeric" autocomplete="off" placeholder="1"></label><label>To bin (optional)<input id="aTo" inputmode="numeric" autocomplete="off" placeholder="4"></label></div>
 <div class="two"><label>Size of each (bu, if known)<input id="aCap" inputmode="numeric" autocomplete="off" placeholder="4700"></label><label>Type<select id="aType"><option value="grain">Grain bin</option><option value="fert">Fert bin</option></select></label></div>
+<div class="two"><label>Bins side by side<input id="aPer" inputmode="numeric" autocomplete="off"></label><label class="ck"><input type="checkbox" id="aNl">Start a new row</label></div>
 <p id="aErr" class="bad" role="status"></p>
 <div class="end"><button type="button" data-x>Close</button><button class="go" id="aGo">Add</button></div>
 </form></dialog>
+<dialog id="yd" aria-labelledby="yT"><h2 id="yT"></h2><form id="yF" novalidate>
+<label>Yard name<input id="yN" maxlength="30" autocomplete="off" autocapitalize="words"></label>
+<label>Bins side by side<input id="yP" inputmode="numeric" autocomplete="off"></label><p class="mute" id="yH"></p>
+<p id="yE" class="bad" role="status"></p>
+<div class="end"><button type="button" id="yDel" class="l">Remove yard</button><button type="button" data-x>Cancel</button><button class="go" id="yGo"></button></div></form></dialog>
 <dialog id="wd" aria-labelledby="wT"><h2 id="wT">What's your name?</h2><p class="mute">It shows beside the changes you make, so everyone can see who did what. You only enter it once on this device.</p>
 <form id="wF"><label>Name<input id="wN" maxlength="24" autocomplete="given-name" autocapitalize="words"></label><p id="wE" class="bad" role="status"></p><div class="end"><button class="go">Save name</button></div></form></dialog>
 <dialog id="nd" aria-labelledby="ndT"><h2 id="ndT">Notes</h2><form id="ndF"><textarea id="nText" maxlength="4000" aria-label="Notes"></textarea><p id="nErr" class="bad" role="status"></p><div class="end"><button type="button" data-x>Cancel</button><button class="go">Save notes</button></div></form></dialog>
@@ -196,12 +208,12 @@ const err=(m,s)=>Object.assign(new Error(m),{status:s});
 async function api(c,opt={}){
   let r;try{r=await fetch(`https://api.github.com/repos/${c.owner}/${c.repo}/contents/data.json`,{cache:'no-store',...opt,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+c.key,'X-GitHub-Api-Version':'2022-11-28'}})}catch{throw err('offline',0)}
   if(!r.ok)throw err('github',r.status);return r.json()}
-async function pull(c){const j=await api(c),d=JSON.parse(un64(j.content));if(!d||typeof d.bins!=='object')throw err('bad file',1);d.notes=d.notes||{text:''};d.prices=d.prices||{};return{d,sha:j.sha}}
+async function pull(c){const j=await api(c),d=JSON.parse(un64(j.content));if(!d||typeof d.bins!=='object')throw err('bad file',1);d.notes=d.notes||{text:''};d.prices=d.prices||{};d.yards=d.yards||{};return{d,sha:j.sha}}
 const words=e=>({0:'No signal',1:'data.json is not readable',401:'The access key is wrong or has expired',403:'The access key is not allowed to save',404:"Can't find the data. Check the name, that data.json is in it, and that the key covers it",429:'GitHub is busy'})[e.status]||'GitHub had a problem ('+e.status+')';
 
 /* one change = one op; ops are replayed on top of the newest file, so two people's changes to different bins both survive */
 function apply(d,o){const [col,id]=o.path.split('/');
-  if(col==='board'){if(id==='prices')d.prices={...d.prices,...o.data};else d.notes={text:o.data?.text||''};return}
+  if(col==='board'){if(id==='prices')d.prices={...d.prices,...o.data};else if(id==='yards'){const y={...d.yards};for(const [k,v] of Object.entries(o.data||{}))if(v===null)delete y[k];else y[k]={...y[k],...v};d.yards=y}else d.notes={text:o.data?.text||''};return}
   if(o.op==='delete')delete d.bins[id];else if(o.op==='set')d.bins[id]=o.data;else if(d.bins[id])d.bins[id]={...d.bins[id],...o.data}}
 const clone=x=>JSON.parse(JSON.stringify(x));
 const view=()=>{const d=clone(data);for(const o of queue)apply(d,o);return d};
@@ -225,7 +237,7 @@ async function sync(){if(!conn)return;if(working){again=true;return}working=true
 const push=(op,path,d)=>{queue.push({n:Date.now()+'-'+(++seq)+Math.random(),op,path,data:d&&clone(d)});keep(QUEUE,queue);tell();sync();return Promise.resolve()};
 const doc=path=>({update:d=>push('update',path,d),set:d=>push('set',path,d),delete:()=>push('delete',path),onSnapshot:f=>{docL.push([path.split('/')[1],f]);tell()}});
 const collection=c=>({onSnapshot:f=>{binL.push(f);tell()},add:d=>push('set',c+'/b'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),d)});
-const downloads={async save({filename,data}){const file=new File([data],filename,{type:'text/csv'});
+const downloads={async save({filename,data}){const file=new File([data],filename,{type:data.type||'text/csv'});
   if(navigator.canShare?.({files:[file]})&&matchMedia('(pointer:coarse)').matches)try{return await navigator.share({files:[file]})}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=filename;document.body.append(a);a.click();a.remove()}};
 
@@ -241,6 +253,13 @@ if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWo
 <script>
 {
 const YARDS=[['home','Home Yard'],['fife','Fife Lake Yard'],['killdeer','Killdeer Yard']];
+const FIRST=structuredClone(YARDS);let yards={},want='';
+const yn=id=>YARDS.find(y=>y[0]===id)?.[1]||'',ys=id=>yn(id).replace(/ yard$/i,''),isTab=t=>t==='totals'||t==='value'||YARDS.some(y=>y[0]===t);
+const perOf=id=>{const n=Math.round(+yards[id]?.per);return n>=1&&n<=40?n:12};
+/* the first three yards are built in; the rest, and any new names, come from the saved data */
+function setYards(o){yards=o&&typeof o==='object'?o:{};const more=Object.keys(yards).filter(k=>yards[k]&&yards[k].name&&!FIRST.some(y=>y[0]===k)).sort((a,b)=>(+yards[a].at||0)-(+yards[b].at||0));
+ YARDS.splice(0,YARDS.length,...FIRST.map(([k,n])=>[k,String(yards[k]?.name||n)]),...more.map(k=>[k,String(yards[k].name)]));
+ if(want&&isTab(want)){tab=want;want=''}const v=$('aYard').value;$('aYard').innerHTML=YARDS.map(([i,n])=>`<option value="${esc(i)}">${esc(n)}</option>`).join('');if(yn(v))$('aYard').value=v}
 const CROPS=[['wheat','Wheat','#d6a243'],['durum','Durum','#b0733a'],['canola','Canola','#e3c93a'],['blacklentil','Black lentil','light-dark(#3d414b,#80858f)'],['greenlentil','Small green lentil','#7f9a55'],['redlentil','Red lentil','#c4604a'],['chickpea','Chickpea','#d9bf95'],['triticale','Triticale','#a3a680'],['rye','Rye','#86694f'],['screenings','Screenings','#8f959b'],['fert','Fert','#5e8fc4']];
 const $=i=>document.getElementById(i),C=Object.fromEntries(CROPS.map(c=>[c[0],c]));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -258,20 +277,28 @@ const KA=[['nw',1134],['1',1257],['2',1359],['3',1462],['4',1556]],KB=[['sw',112
 /* size not known yet: use the size it was drawn on the board */
 const DRAWN={'fife-11':106,'fife-06':92,'fife-05':90};
 const dia=b=>b?.cap?Math.min(120,Math.max(40,86*Math.cbrt(b.cap/10000))):DRAWN[b?.id]||66;
-function place(){const P={},g=i=>get(i),pad=n=>String(n).padStart(2,'0'),put=(id,x,y)=>P[id]={x,y,d:dia(g(id))};
+function place(only,floor=0){const P={},heads=[],g=i=>get(i),pad=n=>String(n).padStart(2,'0'),put=(id,x,y)=>P[id]={x,y,d:dia(g(id))};
  let x=4;const cx=[];for(let i=1;i<=15;i++){const d=dia(g('home-'+pad(i)));cx.push(x+d/2);x+=d+3+(i===4?6:0)}
  const y2=216;cx.forEach((c,i)=>put('home-'+pad(i+1),c,y2));
  const at=p=>{let i=1;while(i<14&&ROW[i]<p)i++;return cx[i-1]+(p-ROW[i-1])/(ROW[i]-ROW[i-1])*(cx[i]-cx[i-1])};
  let e=-99;for(const n in TOP){const id='home-'+n,d=dia(g(id)),c=Math.max(at(TOP[n]),e+d/2+3);put(id,c,76);e=c+d/2}
- let bot=y2+98;const extra=(yard,x0,y,w)=>{let xx=x0,yy=y,any=0;for(const b of bins)if(b.yard===yard&&!P[b.id]){const d=dia(b);if(xx+d>x0+w){xx=x0;yy+=130}P[b.id]={x:xx+d/2,y:yy+d/2,d};xx+=Math.max(d,82)+4;any=1}return any?yy+125:y};
- bot=extra('home',4,bot,1230);const ly=bot+8;
+ let W=1240;
+ /* added bins run left to right, as many side by side as the yard is set to */
+ const flow=(yard,x0,y)=>{let xx=x0,yy=y,n=0,any=0,rh=0;const per=perOf(yard);for(const b of bins)if(b.yard===yard&&!P[b.id]){const d=dia(b);if(any&&(n>=per||b.nl)){xx=x0;yy+=rh;n=rh=0}P[b.id]={x:xx+Math.max(d,82)/2,y:yy+d/2,d};xx+=Math.max(d,82)+4;W=Math.max(W,xx+6);n++;rh=Math.max(rh,d+46);any=1}return any?yy+rh:y};
+ const mine=id=>b=>b.yard===id&&!P[b.id];
+ const bot=!only||only==='home'?flow('home',4,y2+98):y2+98;const ly=bot+8;
  let y=ly+44;const cy={},lb=n=>{const b=g('fife-'+n);return b&&(has(b)||b.note||b.type==='fert')?(has(b)?21:4)+(b.note||b.type==='fert'?(b.note||'').length>11?32:17:0):0};for(const n of FA){const d=dia(g('fife-'+n));cy[n]=y+d/2;put('fife-'+n,62,cy[n]);y+=d+3+lb(n)}
  let f=-99;for(const [n,k] of FB){const d=dia(g('fife-'+n)),c=Math.max(cy[FA[k]],f+d/2+2);put('fife-'+n,226,c);f=c+d/2+lb(n)}
- y=extra('fife',4,Math.max(y,f)+10,330);
+ y=Math.max(y,f)+10;if(only==='fife')flow('fife',4,y);
  const row=(a,yy)=>{let e=-99,m=0;for(const [n,p] of a){const id='killdeer-'+n,d=dia(g(id)),c=Math.max(722+(p-1134)*.68,e+d/2+3);put(id,c,yy);e=c+d/2;m=Math.max(m,d)}return m};
  const mx=a=>Math.max(...a.map(([n])=>dia(g('killdeer-'+n)))),k1=ly+48+mx(KA)/2,k2=k1+mx(KA)/2+mx(KB)/2+52;row(KA,k1);row(KB,k2);
- const ny=extra('killdeer',690,k2+mx(KB)/2+42,540)+6;
- return{P,ly,ny,h:Math.max(y+8,ny+150,ly+520)}}
+ const ky=k2+mx(KB)/2+42,ny=ky+6;if(only==='killdeer')flow('killdeer',690,ky);
+ if(only){if(!FIRST.some(v=>v[0]===only))flow(only,4,4);return{P,ly,ny,h:0,W,heads}}
+ heads.push(['home',yn('home'),4,0],['fife',yn('fife'),4,ly],['killdeer',yn('killdeer'),790,ly]);
+ let h=Math.max(y+8,ny+150,ly+520);const base=h;
+ for(const [id,n] of YARDS){if(id==='home')continue;const first=id==='fife'||id==='killdeer',any=bins.some(mine(id));if(first&&!any)continue;if(h===base)h=Math.max(h,floor)+10;
+  heads.push([id,first?n+', more bins':n,4,h]);if(any)h=flow(id,4,h+44)+14;else{heads.at(-1).push('No bins yet. Use Add bins to put some here.');h+=90}}
+ return{P,ly,ny,h,W,heads,more:h>base}}
 let notes='',notesOk=false;
 let db=null,dl=null,bins=[],loaded=false,crop='',cur=null,pend=null,undo=null,tt=0,busy=false;
 const get=id=>bins.find(b=>b.id===id);
@@ -285,7 +312,7 @@ $('wF').onsubmit=e=>{e.preventDefault();const n=$('wN').value.trim().replace(/\s
 const when=t=>new Date(+t).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const what=l=>l.k==='note'?'note changed':l.k==='size'?'bin details changed':l.full?'now full of '+low(l.c):l.a?`now ${f(l.a)} ${U(l.c)} of ${low(l.c)}`:'now empty';
 function activity(){const a=[];for(const b of bins)for(const l of b.log)if(l&&l.w)a.push([l,b]);a.sort((x,y)=>y[0].t-x[0].t);
- $('act').innerHTML=a.slice(0,10).map(([l,b])=>`<li><b>${esc(l.w)}</b>, ${esc((YARDS.find(y=>y[0]===b.yard)?.[1]||'').replace(' Yard',''))} bin ${esc(b.name)}: ${esc(what(l))}<small>${esc(when(l.t))}</small></li>`).join('')||'<li class="mute">Changes will show here with the name of who made them.</li>'}
+ $('act').innerHTML=a.slice(0,10).map(([l,b])=>`<li><b>${esc(l.w)}</b>, ${esc(ys(b.yard))} bin ${esc(b.name)}: ${esc(what(l))}<small>${esc(when(l.t))}</small></li>`).join('')||'<li class="mute">Changes will show here with the name of who made them.</li>'}
 function circle(b,q){const h=has(b),cp=capIn(b,b.crop),p=b.full?100:cp?Math.min(100,b.amt/cp*100):0,s=SHORT[b.crop]||cn(b.crop);
  const a=b.full?'Full':f(b.amt)+(b.crop==='fert'?' mT':'');
  const F=Math.min(20,q.d*.275)*(a.length>5?.86:1);
@@ -310,27 +337,32 @@ $('vRows').addEventListener('change',async e=>{const i=e.target.dataset.p;if(!i)
 $('vGo').onclick=()=>$('val').scrollIntoView();
 $('vRows').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 function draw(){
- if(!loaded)return;value();activity();const foc=document.activeElement?.dataset?.k;
+ if(!loaded)return;if(!isTab(tab)){want=tab;tab='home'}value();activity();const foc=document.activeElement?.dataset?.k;
  const at=Math.max(0,...bins.map(b=>+b.at||0));$('day').textContent=at?new Date(at).toLocaleDateString('en-CA',{month:'short',day:'numeric'}).replace('.',''):'';
- const L=place(),S=$('stage').style;$('map').style.setProperty('--h',L.h);S.setProperty('--ly',L.ly);S.setProperty('--ny',L.ny);
- const ph=mq.matches;$('stage').dataset.tab=ph?tab:'';let show=bins;
+ const ph=mq.matches,here=yn(tab),L=place(ph&&here?tab:''),S=$('stage').style;$('map').style.setProperty('--h',L.h);S.setProperty('--ly',L.ly);S.setProperty('--ny',L.ny);
+ $('nav').innerHTML=[...YARDS.map(([i])=>[i,ys(i)]),['totals','Totals'],['value','Value'],['+','Add yard']].map(([i,n])=>`<button data-t="${esc(i)}" data-k="t-${esc(i)}">${esc(n)}</button>`).join('');
+ $('yEd').hidden=!ph||!here;$('stage').dataset.tab=ph?tab:'';let show=bins;
  for(const b of $('nav').children)b.setAttribute('aria-pressed',b.dataset.t===tab);
- $('val').classList.toggle('on',tab==='value');document.body.classList.toggle('v',tab==='value');$('phT').textContent=tab==='totals'?'Totals':tab==='value'?'Inventory value':YARDS.find(y=>y[0]===tab)[1];
+ $('val').classList.toggle('on',tab==='value');document.body.classList.toggle('v',tab==='value');$('phT').textContent=tab==='totals'?'Totals':tab==='value'?'Inventory value':here;
  $('phS').hidden=tab==='value';{const a=tab==='totals'?bins:bins.filter(b=>b.yard===tab),g=a.filter(b=>b.type!=='fert');$('phS').textContent=`${f(sum(a.filter(b=>b.crop!=='fert'),'amt'))} bu of grain in ${a.length} bins. Grain bins hold ${f(sum(g,'cap'))}.`}
- if(ph){const q=phone(L);show=tab==='totals'||tab==='value'?[]:q.v;$('map').style.setProperty('--h',q.h);$('map').style.setProperty('--w',q.w);S.setProperty('--pu',tab==='home'?'1.12px':`min(1.2px,calc(100cqi/${q.w}))`);
+ if(ph){const q=phone(L);show=tab==='totals'||tab==='value'?[]:q.v;$('map').style.setProperty('--h',q.h);$('map').style.setProperty('--w',q.w);wide=q.w}else wide=L.W;$('map').style.setProperty('--pw',wide);$('zm').hidden=ph&&!here;for(const b of $('zm').querySelectorAll('[data-z]'))b.hidden=ph&&!show.length;
+ if(ph){const q={v:show};
   $('list').innerHTML=tab==='totals'?(crop?rows(bins.filter(b=>has(b)&&b.crop===crop),1):'<p class="mute">Tap a crop to see which bins it is in.</p>'):rows(q.v)}else $('list').innerHTML='';
- $('plan').innerHTML=`<h2 style="--x:4;--y:0">Home Yard</h2><h2 style="--x:4;--y:${L.ly}">Fife Lake Yard</h2><h2 style="--x:790;--y:${L.ly}">Killdeer Yard</h2>`+show.filter(b=>L.P[b.id]).map(b=>circle(b,L.P[b.id])).join('');
+ const paint=L=>$('plan').innerHTML=(ph?'':L.heads.map(([i,n,x,y,t])=>`<h2 style="--x:${x};--y:${y}"><button data-y="${esc(i)}" data-k="y-${esc(i)}" title="Edit yard">${esc(n)}</button></h2>${t?`<p class="none" style="--x:${x};--y:${y+40}">${t}</p>`:''}`).join(''))+show.filter(b=>L.P[b.id]).map(b=>circle(b,L.P[b.id])).join('');paint(L);
  const t=CROPS.map(c=>{const a=bins.filter(b=>b.crop===c[0]&&has(b));return[c,sum(a,'amt'),a.filter(b=>b.full).length]}).filter(t=>t[1]||t[2]||crop===t[0][0]);
  $('crops').innerHTML=t.map(([c,v,k])=>`<button data-k="c-${c[0]}" data-c="${c[0]}" aria-pressed="${crop===c[0]}"><i style="background:${c[2]}"></i><span>${c[1]}</span><span>${f(v)} ${U(c[0])}${k?` + ${k} full`:''}</span></button>`).join('')||'<p class="mute">All bins are empty.</p>';
  const gb=bins.filter(b=>b.type!=='fert'&&b.cap&&b.crop!=='fert'),un=bins.filter(b=>!b.cap).length;
  $('sums').textContent=`${f(sum(bins.filter(b=>b.crop!=='fert'),'amt'))} bu of grain in all. ${f(gb.reduce((s,b)=>s+Math.max(0,b.cap-b.amt),0))} bu of space left in grain bins${un?`, not counting ${un} bins with no size set`:''}.`;
+ zoom();
+ /* keep the added yards clear of the totals and notes beside the first three */
+ if(!ph&&L.more&&!$('stage').classList.contains('zm')){const u=$('stage').clientWidth/1240,b=e=>(e.offsetTop+e.offsetHeight)/u+16,need=Math.max(b($('mid')),b($('nts')));if(need>L.h-1||L.heads.some(h=>h[3]>L.ly+1&&h[3]<need)){const M=place('',need);$('map').style.setProperty('--h',M.h);paint(M)}}
+ if(ph&&!foc)$('nav').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
  if(foc&&!document.querySelector('dialog[open]'))[...document.querySelectorAll('[data-k]')].find(e=>e.dataset.k===foc)?.focus({preventScroll:true});
 }
 const mq=matchMedia('(max-width:640px)');let tab='home';try{tab=localStorage.getItem('tab')||'home'}catch{}
-if(!['home','fife','killdeer','totals','value'].includes(tab))tab='home';
 $('phd').append($('when').querySelector('svg').cloneNode(true));
 mq.addEventListener('change',()=>draw());
-$('nav').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;tab=t;crop='';try{localStorage.setItem('tab',t)}catch{}draw();scrollTo(0,0);document.querySelector('.sc').scrollLeft=0};
+$('nav').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;if(t==='+')return openYard('');tab=t;want='';crop='';try{localStorage.setItem('tab',t)}catch{}draw();scrollTo(0,0);$('sc').scrollLeft=0};
 /* phone: one yard at a time, cropped out of the same board plan */
 function phone(L){const v=bins.filter(b=>b.yard===tab&&L.P[b.id]);let x0=1e9,x1=0,y0=1e9,y1=0;
  for(const b of v){const q=L.P[b.id],side=0,lab=has(b)||b.note||b.type==='fert'?54:0;x0=Math.min(x0,q.x-q.d/2);x1=Math.max(x1,q.x+q.d/2+side);y0=Math.min(y0,q.y-q.d/2);y1=Math.max(y1,q.y+q.d/2+lab)}
@@ -338,11 +370,14 @@ function phone(L){const v=bins.filter(b=>b.yard===tab&&L.P[b.id]);let x0=1e9,x1=
  for(const b of v){const q=L.P[b.id];q.x-=x0-4;q.y-=y0-4}
  return{w:x1-x0+8,h:y1-y0+8,v}}
 function rows(a,far){return a.map(b=>{const h=has(b),cp=capIn(b,b.crop),p=b.full?100:cp?Math.min(100,b.amt/cp*100):0;
- return `<button data-k="l-${esc(b.id)}" data-b="${esc(b.id)}"><b>${esc(b.name)}</b><span>${h?cn(b.crop):'Empty'} <small>${esc([far?YARDS.find(y=>y[0]===b.yard)?.[1]:'',!h&&b.type==='fert'?'Fert bin':''].filter(Boolean).join(', '))}</small></span><span>${b.full?'Full':h?`${f(b.amt)} <small>${cp?`of ${f(cp)} `:''}${U(b.crop)}</small>`:`<small>${b.cap?`holds ${f(b.cap)} bu`:'size not set'}</small>`}</span><i>${h?`<u style="width:${Math.max(2,p)}%;background:${C[b.crop][2]}"></u>`:''}</i>${b.note?`<em>${esc(b.note)}</em>`:''}</button>`}).join('')}
-let big=innerWidth<600;try{const v=localStorage.getItem('view');if(v)big=v==='big'}catch{}
-const view=()=>{$('stage').classList.toggle('big',big);$('view').textContent=big?'See whole board':'Make it bigger'};view();
-$('view').onclick=()=>{big=!big;try{localStorage.setItem('view',big?'big':'fit')}catch{}view()};
-const vro=new ResizeObserver(e=>{$('view').hidden=e[0].contentRect.width>=1200});vro.observe($('stage'));
+ return `<button data-k="l-${esc(b.id)}" data-b="${esc(b.id)}"><b>${esc(b.name)}</b><span>${h?cn(b.crop):'Empty'} <small>${esc([far?yn(b.yard):'',!h&&b.type==='fert'?'Fert bin':''].filter(Boolean).join(', '))}</small></span><span>${b.full?'Full':h?`${f(b.amt)} <small>${cp?`of ${f(cp)} `:''}${U(b.crop)}</small>`:`<small>${b.cap?`holds ${f(b.cap)} bu`:'size not set'}</small>`}</span><i>${h?`<u style="width:${Math.max(2,p)}%;background:${C[b.crop][2]}"></u>`:''}</i>${b.note?`<em>${esc(b.note)}</em>`:''}</button>`}).join('')}
+/* zoom: 1 is the everyday size, 'fit' squeezes the whole width onto the screen. Each device keeps its own. */
+let wide=1240,z=1;try{const v=localStorage.getItem('zoom');z=v==='fit'?'fit':Math.min(3,Math.max(.3,+v||1))}catch{}
+const sizes=()=>{const cw=$('stage').clientWidth||360,ph=mq.matches,fit=cw/wide;return{fit:ph?Math.min(1.2,fit):fit,one:ph?tab==='home'?1.12:Math.max(.85,Math.min(1.2,fit)):cw/1240}};
+function zoom(){const q=sizes(),sc=$('sc'),u=z==='fit'?q.fit:q.one*z,old=+sc.dataset.u||u;sc.style.setProperty('--zu',u.toFixed(4)+'px');sc.dataset.u=u;if(old!==u)sc.scrollLeft=(sc.scrollLeft+sc.clientWidth/2)*u/old-sc.clientWidth/2;
+ $('stage').classList.toggle('zm',!mq.matches&&(Math.abs(u-q.one)>.001||wide>1240));const zb=$('zm').querySelectorAll('[data-z]');zb[1].setAttribute('aria-pressed',Math.abs(u-q.fit)<.001);zb[0].disabled=u<=Math.min(q.fit,q.one)*.5;zb[2].disabled=u>=q.one*2.99}
+$('zm').onclick=e=>{const k=e.target.closest('button')?.dataset.z;if(!k)return;const q=sizes(),now=(z==='fit'?q.fit:q.one*z)/q.one;z=k==='fit'?(z==='fit'?1:'fit'):Math.min(3,Math.max(Math.min(q.fit/q.one,1)*.5,k==='+'?now*1.25:now/1.25));if(z!=='fit'&&Math.abs(z-1)<.04)z=1;try{localStorage.setItem('zoom',z)}catch{}draw()};
+let lastW=0;new ResizeObserver(e=>{const w=Math.round(e[0].contentRect.width);if(w!==lastW){lastW=w;requestAnimationFrame(draw)}}).observe($('stage'));
 const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
 function toast(t,u){undo=u||null;$('toast').firstChild.textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,u?12000:6000)}
 const oops=e=>e?.code==='invalid_argument'?"Not saved. You may only have view access to this page.":e?.code==='quota_exceeded'?'Not saved. Storage is full.':"Not saved. Check your connection and try again.";
@@ -368,12 +403,12 @@ function preview(from){const b=get(cur);if(!b)return;const m=mode();
  $('pre').className=p.err||p.w?'bad':'';
  $('pre').textContent=p.err!==undefined?p.err:`After saving: ${f(p.a)} ${p.cp?`of ${f(p.cp)} `:''}${U(p.c||b.crop)}${p.cp?` (${Math.round(p.a/p.cp*100)}% full)`:''}. ${p.w}`}
 function openBin(id){const b=get(id);if(!b)return;cur=id;
- $('edT').textContent=`Bin ${b.name}`;$('edS').textContent=`${YARDS.find(y=>y[0]===b.yard)?.[1]||''}, ${b.full?'full of '+low(b.crop):b.amt?`${f(b.amt)} ${U(b.crop)} of ${low(b.crop)}`:'empty'}, ${b.cap?`holds ${f(b.cap)} bu${b.type==='fert'?` (about ${f(capIn(b,'fert'))} mT of fert)`:''}`:'size not set'}`;
+ $('edT').textContent=`Bin ${b.name}`;$('edS').textContent=`${yn(b.yard)}, ${b.full?'full of '+low(b.crop):b.amt?`${f(b.amt)} ${U(b.crop)} of ${low(b.crop)}`:'empty'}, ${b.cap?`holds ${f(b.cap)} bu${b.type==='fert'?` (about ${f(capIn(b,'fert'))} mT of fert)`:''}`:'size not set'}`;
  const lw=(b.log||[]).at(-1);if(lw?.w)$('edS').textContent+=`. Last changed by ${lw.w}, ${when(lw.t)}`;
  $('mSet').checked=true;const c=b.crop||(b.type==='fert'?'fert':'');
  $('cropPick').innerHTML=CROPS.map(([i,n,h])=>`<label><input type="radio" name="crop" id="crop-${i}" value="${i}"${i===c?' checked':''}><s style="background:${h}"></s>${n}</label>`).join('');
  $('amt').value=b.amt||'';$('note').value=b.note||'';
- $('dName').value=b.name;$('dCap').value=b.cap||'';$('dType').value=b.type;$('dErr').textContent='';
+ $('dName').value=b.name;$('dCap').value=b.cap||'';$('dType').value=b.type;$('dNl').checked=!!b.nl;$('dNlL').hidden=/^(home|fife|killdeer)-/.test(b.id);$('dErr').textContent='';
  $('log').innerHTML=(b.log||[]).slice().reverse().map(l=>`<li>${l.w?`<b>${esc(l.w)}</b>, `:''}${esc(when(l.t))}: ${esc(what(l))}</li>`).join('')||'<li class="mute">No changes yet.</li>';
  for(const d of $('ed').querySelectorAll('details'))d.open=false;
  preview();$('ed').showModal()}
@@ -395,32 +430,73 @@ $('mt').onclick=()=>get(cur)&&store(0,'',$('note').value.trim());
 $('dSave').onclick=()=>{const b=get(cur),n=$('dName').value.trim(),c=$('dCap').value.trim()?num($('dCap').value):0;
  if(!b)return;if(!n||!(c>=0))return $('dErr').textContent='Enter a bin number, and the size as a number.';
  if(bins.some(x=>x.id!==cur&&x.yard===b.yard&&x.name.toLowerCase()===n.toLowerCase()))return $('dErr').textContent=`This yard already has a bin ${n}.`;
- const fl=b.full&&c?{amt:capIn({cap:c},b.crop),full:false,at:Date.now()}:{};put(cur,{name:n,cap:c,type:$('dType').value,...fl,log:[...(b.log||[]),{t:Date.now(),w:who,k:'size'}].slice(-15)},`Bin ${n} updated`)};
+ const fl=b.full&&c?{amt:capIn({cap:c},b.crop),full:false,at:Date.now()}:{};put(cur,{name:n,cap:c,type:$('dType').value,nl:$('dNl').checked,...fl,log:[...(b.log||[]),{t:Date.now(),w:who,k:'size'}].slice(-15)},`Bin ${n} updated`)};
 $('del').onclick=async()=>{const b=get(cur);if(!b||busy)return;busy=true;const old=body(b);try{await db.doc('bins/'+b.id).delete();$('ed').close();toast(`Bin ${b.name} removed`,()=>db.doc('bins/'+b.id).set(old))}catch(e){$('dErr').textContent=oops(e)}finally{busy=false}};
 
-$('aYard').innerHTML=YARDS.map(([i,n])=>`<option value="${i}">${n}</option>`).join('');
-function openAdd(y){$('aYard').value=y||(mq.matches&&tab!=='totals'&&tab!=='value'?tab:'home');$('aErr').textContent='';$('ad').showModal();$('aFrom').focus()}
+function openAdd(y){$('aYard').value=y||(mq.matches&&tab!=='totals'&&tab!=='value'?tab:'home');$('aErr').textContent='';$('aPer').value=perOf($('aYard').value);$('aNl').checked=false;$('ad').showModal();$('aFrom').focus()}
+$('aYard').onchange=()=>$('aPer').value=perOf($('aYard').value);
 $('adF').onsubmit=async e=>{e.preventDefault();if(busy)return;const y=$('aYard').value,a=$('aFrom').value.trim(),z=$('aTo').value.trim(),cap=$('aCap').value.trim()?num($('aCap').value):0,type=$('aType').value,er=t=>$('aErr').textContent=t;
  if(!a)return er('Enter a bin number.');if(!(cap>=0))return er('Enter the bin size as a number, or leave it blank.');
- let names=[a];if(z){if(!/^\d+$/.test(a)||!/^\d+$/.test(z)||+z<+a)return er('For a run of bins, use whole numbers from low to high.');if(z-a>=60)return er('Add up to 60 bins at a time.');names=Array.from({length:z-a+1},(_,i)=>String(+a+i))}
+ const per=num($('aPer').value);if(!(per>=1&&per<=40&&per%1===0))return er('Bins side by side has to be a whole number from 1 to 40.');let names=[a];if(z){if(!/^\d+$/.test(a)||!/^\d+$/.test(z)||+z<+a)return er('For a run of bins, use whole numbers from low to high.');if(z-a>=60)return er('Add up to 60 bins at a time.');names=Array.from({length:z-a+1},(_,i)=>String(+a+i))}
  const dup=names.filter(n=>bins.some(b=>b.yard===y&&b.name.toLowerCase()===n.toLowerCase()));if(dup.length)return er(`Already in this yard: bin ${dup.join(', ')}.`);
  busy=true;$('aGo').disabled=true;er('');let n=0;
- try{for(const name of names){await db.collection('bins').add({yard:y,name,cap,type,crop:'',amt:0,note:'',log:[]});n++}
-  toast(`Added ${n} ${n===1?'bin':'bins'}`);$('aFrom').value=z||/^\d+$/.test(a)?String(+(z||a)+1):'';$('aTo').value='';$('aCap').value='';$('aFrom').focus()}
+ try{if(per!==perOf(y))await db.doc('board/yards').update({[y]:{per}});for(const name of names){await db.collection('bins').add({yard:y,name,cap,type,crop:'',amt:0,note:'',log:[],...($('aNl').checked&&!n?{nl:true}:{})});n++}
+  toast(`Added ${n} ${n===1?'bin':'bins'}`);$('aFrom').value=z||/^\d+$/.test(a)?String(+(z||a)+1):'';$('aTo').value='';$('aCap').value='';$('aNl').checked=false;$('aFrom').focus()}
  catch(x){er((n?`Added ${n} of ${names.length}. `:'')+oops(x))}finally{busy=false;$('aGo').disabled=false}};
 for(const b of document.querySelectorAll('[data-x]'))b.onclick=()=>b.closest('dialog').close();
 $('add').onclick=()=>openAdd();
+let ye='';
+function openYard(id){ye=id;const own=id&&!FIRST.some(y=>y[0]===id);$('yT').textContent=id?'Edit yard':'Add a yard';$('yN').value=id?yn(id):'';$('yP').value=perOf(id);$('yH').textContent=own||!id?'How many bins sit in a row before the next row starts.':'This is for bins you add. The ones from your whiteboard stay where they are.';$('yGo').textContent=id?'Save':'Add yard';$('yDel').hidden=!own;$('yE').textContent='';$('yd').showModal();if(!id)$('yN').focus()}
+$('yAdd').onclick=()=>openYard('');$('yEd').onclick=()=>openYard(tab);
+$('yF').onsubmit=async e=>{e.preventDefault();if(busy)return;const n=$('yN').value.trim().replace(/\s+/g,' '),p=num($('yP').value),er=t=>$('yE').textContent=t;
+ if(!n)return er('Give the yard a name.');if(YARDS.some(y=>y[0]!==ye&&(y[1].toLowerCase()===n.toLowerCase()||y[1].replace(/ yard$/i,'').toLowerCase()===n.replace(/ yard$/i,'').toLowerCase())))return er('There is already a yard with that name.');
+ if(!(p>=1&&p<=40&&p%1===0))return er('Bins side by side has to be a whole number from 1 to 40.');
+ busy=true;const id=ye||'y'+Date.now().toString(36),old=ye?{name:yn(ye),per:perOf(ye)}:null;
+ try{if(!ye)want=id;await db.doc('board/yards').update({[id]:ye?{name:n,per:p}:{name:n,per:p,at:Date.now(),w:who}});$('yd').close();
+  if(old)toast(`${n} saved`,()=>db.doc('board/yards').update({[id]:old}));else{try{localStorage.setItem('tab',id)}catch{}toast(`${n} added. Now add its bins.`);openAdd(id)}}
+ catch(x){er(oops(x))}finally{busy=false}};
+$('yDel').onclick=async()=>{const id=ye,old={...yards[id]},k=bins.filter(b=>b.yard===id).length;if(k)return $('yE').textContent=`Remove its ${k} ${k===1?'bin':'bins'} first. Tap a bin, then Bin number, size and type.`;
+ if(busy)return;busy=true;try{await db.doc('board/yards').update({[id]:null});$('yd').close();toast(`${old.name} removed`,()=>db.doc('board/yards').update({[id]:old}))}catch(x){$('yE').textContent=oops(x)}finally{busy=false}};
 $('undo').onclick=async()=>{const u=undo;undo=null;if(!u)return;try{await u();toast('Change undone')}catch(e){toast(oops(e))}};
 document.querySelector('main').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.c){crop=crop===d.c?'':d.c;draw()}else if(d.b)openBin(d.b)};
-$('csv').onclick=async()=>{const q=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
- const rows=[['Yard','Bin','Type','Crop','Amount','Unit','Size (bu)','Percent full','Price','Value','Note'],...bins.map(b=>[YARDS.find(y=>y[0]===b.yard)?.[1],b.name,b.type,has(b)?cn(b.crop):'',b.full?'Full':b.amt,U(b.crop),b.cap||'',b.full?100:b.cap?Math.round(b.amt/capIn(b,b.crop)*100):'',has(b)&&price(b.crop)||'',has(b)&&price(b.crop)?Math.round(b.amt*price(b.crop)*100)/100:'',b.note])];
- const d=new Date(),n=`grain-inventory-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.csv`;
- try{await dl.save({filename:n,data:rows.map(r=>r.map(q).join(',')).join('\r\n')})}catch{toast('The file was not saved.')}};
+ if(d.y)return openYard(d.y);if(d.c){crop=crop===d.c?'':d.c;draw()}else if(d.b)openBin(d.b)};
+/* Export: an Excel workbook with a summary, each yard, every bin and the changes. Written by hand so nothing extra has to load. */
+const crcT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n>>>0});
+function zip(files){const te=new TextEncoder(),out=[],dir=[];let at=0;const h=(sig,...f)=>{const a=[sig&255,sig>>8&255,sig>>16&255,sig>>>24];for(const [v,n] of f)for(let i=0;i<n;i++)a.push(v/2**(8*i)&255);return Uint8Array.from(a)};
+ for(const [name,text] of files){const n=te.encode(name),d=te.encode(text);let c=~0;for(const x of d)c=crcT[(c^x)&255]^c>>>8;c=~c>>>0;const m=[[20,2],[2048,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+  dir.push(h(0x02014b50,[20,2],...m,[0,2],[0,2],[0,2],[0,4],[at,4]),n);const l=h(0x04034b50,...m);out.push(l,n,d);at+=l.length+n.length+d.length}
+ const size=dir.reduce((t,x)=>t+x.length,0);return new Blob([...out,...dir,h(0x06054b50,[0,2],[0,2],[files.length,2],[files.length,2],[size,4],[at,4],[0,2])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+/* cell styles: 1 title, 2 heading, 3 number, 4 dollars, 5 price, 6 percent, 7 date, 8 wrapped text, 9 bold, 10 bold number, 11 bold dollars, 12 section */
+const X=(v,s=0)=>({v,s}),xe=v=>String(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),col=n=>(n>25?col(Math.floor(n/26)-1):'')+String.fromCharCode(65+n%26);
+const xd=t=>+t?X((+t-new Date(+t).getTimezoneOffset()*6e4)/864e5+25569,7):'';
+function sheet(rows,w,lock){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${lock?'><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView>':'/>'}</sheetViews><cols>${w.map((x,i)=>`<col min="${i+1}" max="${i+1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,i)=>`<row r="${i+1}">${r.map((c,j)=>{const o=c&&typeof c==='object'?c:{v:c,s:typeof c==='number'?(c%1?13:3):0},a=`r="${col(j)}${i+1}" s="${o.s}"`;return o.v===''||o.v==null?(o.s?`<c ${a}/>`:''):typeof o.v==='number'?`<c ${a}><v>${o.v}</v></c>`:`<c ${a} t="inlineStr"><is><t xml:space="preserve">${xe(o.v)}</t></is></c>`}).join('')}</row>`).join('')}</sheetData>${lock&&rows.length>1?`<autoFilter ref="A1:${col(rows[0].length-1)}${rows.length}"/>`:''}<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`}
+function report(){const H=a=>a.map(v=>X(v,2)),worth=b=>has(b)&&price(b.crop)?Math.round(b.amt*price(b.crop)*100)/100:0,grain=a=>a.filter(b=>b.crop!=='fert'),gb=a=>a.filter(b=>b.type!=='fert'&&b.cap&&b.crop!=='fert'),left=a=>gb(a).reduce((t,b)=>t+(b.full?0:Math.max(0,b.cap-b.amt)),0),pc=(a,b)=>b?X(a/b,6):'';
+ const val=a=>a.reduce((t,b)=>t+worth(b),0),fert=a=>sum(a.filter(b=>b.crop==='fert'),'amt'),used=bins.filter(has),all=sum(grain(bins),'amt'),room=sum(gb(bins),'cap'),used2=CROPS.map(c=>[c,bins.filter(b=>b.crop===c[0]&&has(b))]).filter(x=>x[1].length),nop=used2.filter(x=>!price(x[0][0])).map(x=>x[0][1]),blank=bins.filter(b=>b.full&&!b.amt).length;
+ const where=a=>YARDS.map(([i])=>{const n=a.filter(b=>b.yard===i).map(b=>b.name);return n.length?`${ys(i)} ${n.join(', ')}`:''}).filter(Boolean).join('; ');
+ const S=[[X('Grain inventory',1)],[`Exported ${new Date().toLocaleString('en-CA',{dateStyle:'long',timeStyle:'short'})}${who?' by '+who:''}`],[],
+  [X('Overall',12)],['Grain in the bins (bu)',X(all,10)],['Room left in grain bins (bu)',left(bins)],['Grain bins hold in all (bu)',sum(bins.filter(b=>b.type!=='fert'),'cap')],['Grain bins full',pc(sum(gb(bins),'amt'),room)],['Fert in the bins (tonnes)',fert(bins)],['Bins in use',used.length],['Empty bins',bins.length-used.length],['Inventory value',X(val(bins),11)]];
+ if(nop.length)S.push(['Not in the value, no price set',nop.join(', ')]);if(blank)S.push(['Marked full with no size, so not counted',blank]);
+ S.push([],[X('By crop',12)],H(['Crop','Bins','Amount','Unit','Share of grain','Price','Value','Price set','Set by','Where']),...used2.map(([c,a])=>{const v=sum(a,'amt'),p=prices[c[0]],k=price(c[0]);return[c[1],a.length,v,U(c[0]),c[0]==='fert'?'':pc(v,all),k?X(k,5):'No price',k?X(val(a),4):'',k?xd(p.at):'',k?p.w||'':'',X(where(a),8)]}),[X('Total',9),X(used.length,10),'','','','',X(val(bins),11)]);
+ S.push([],[X('By yard',12)],H(['Yard','Bins','In use','Empty','Grain (bu)','Grain bins hold (bu)','Full','Room left (bu)','Fert (tonnes)','Value']),...YARDS.map(([i,n])=>{const a=bins.filter(b=>b.yard===i),u=a.filter(has).length;return[n,a.length,u,a.length-u,sum(grain(a),'amt'),sum(a.filter(b=>b.type!=='fert'),'cap'),pc(sum(gb(a),'amt'),sum(gb(a),'cap')),left(a),fert(a),X(val(a),4)]}),[X('Total',9),X(bins.length,10),X(used.length,10),X(bins.length-used.length,10),X(all,10),X(sum(bins.filter(b=>b.type!=='fert'),'cap'),10),pc(sum(gb(bins),'amt'),room),X(left(bins),10),X(fert(bins),10),X(val(bins),11)]);
+ if(notes)S.push([],[X('Notes',12)],...notes.split('\n').map(l=>[l]));
+ const Y=[H(['Crop','Unit',...YARDS.map(y=>y[1]),'Total']),...used2.map(([c,a])=>[c[1],U(c[0]),...YARDS.map(([i])=>sum(a.filter(b=>b.yard===i),'amt')||''),X(sum(a,'amt'),10)])];
+ const order=YARDS.flatMap(([i])=>bins.filter(b=>b.yard===i));
+ const B=[H(['Yard','Bin','Type','Crop','Amount','Unit','Size (bu)','Full','Room left','Price','Value','Note','Last changed','Changed by']),...order.map(b=>{const h=has(b),cp=capIn(b,b.crop||(b.type==='fert'?'fert':'')),l=b.log.at(-1);return[yn(b.yard),/^\d+$/.test(b.name)?X(+b.name,0):b.name,b.type==='fert'?'Fert':'Grain',h?cn(b.crop):'Empty',b.full&&!b.amt?'Full':b.amt,U(b.crop||(b.type==='fert'?'fert':'')),b.cap||'',b.full?X(1,6):b.cap?X(b.amt/cp,6):'',b.cap&&!b.full?Math.max(0,Math.round((cp-b.amt)*10)/10):'',h&&price(b.crop)?X(price(b.crop),5):'',h&&price(b.crop)?X(worth(b),4):'',X(b.note||'',8),xd(l?.t||b.at),l?.w||'']})];
+ const G=[H(['When','Who','Yard','Bin','What happened']),...order.flatMap(b=>b.log.filter(l=>l&&l.t).map(l=>[l,b])).sort((a,b)=>b[0].t-a[0].t).map(([l,b])=>[xd(l.t),l.w||'',yn(b.yard),b.name,what(l)])];
+ const tabs=[['Summary',S,[38,15,13,12,15,20,15,17,14,60]],['Crops by yard',Y,[22,8,...YARDS.map(()=>17),14],1],['Every bin',B,[18,8,8,20,12,7,11,8,12,10,14,40,18,16],1],['Changes',G,[18,16,18,8,44],1]],ns='http://schemas.openxmlformats.org/',hd='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ const F=(b,z,c='')=>`<font>${b?'<b/>':''}<sz val="${z}"/>${c}<name val="Calibri"/></font>`,xf=(n,fo,fi=0,al='')=>`<xf numFmtId="${n}" fontId="${fo}" fillId="${fi}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"${al?` applyAlignment="1"><alignment ${al}/></xf>`:'/>'}`;
+ return zip([['[Content_Types].xml',`${hd}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${tabs.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels',`${hd}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',`${hd}<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><sheets>${tabs.map((t,i)=>`<sheet name="${t[0]}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+  ['xl/_rels/workbook.xml.rels',`${hd}<Relationships xmlns="${ns}package/2006/relationships">${tabs.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${ns}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId9" Type="${ns}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',`${hd}<styleSheet xmlns="${ns}spreadsheetml/2006/main"><numFmts count="5"><numFmt numFmtId="164" formatCode="#,##0.0"/><numFmt numFmtId="165" formatCode="&quot;$&quot;#,##0"/><numFmt numFmtId="166" formatCode="&quot;$&quot;#,##0.00##"/><numFmt numFmtId="167" formatCode="yyyy\-mm\-dd\ hh:mm"/><numFmt numFmtId="168" formatCode="#,##0"/></numFmts><fonts count="4">${F(0,11)}${F(1,18)}${F(1,11)}${F(1,13)}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE4E8EC"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="14">${xf(0,0,0,'horizontal="left"')}${xf(0,1)}${xf(0,2,2,'wrapText="1" vertical="center"')}${xf(168,0)}${xf(165,0)}${xf(166,0)}${xf(9,0)}${xf(167,0,0,'horizontal="left"')}${xf(0,0,0,'wrapText="1" vertical="top"')}${xf(0,2)}${xf(168,2)}${xf(165,2)}${xf(0,3)}${xf(164,0)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+  ...tabs.map((t,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheet(t[1],t[2],t[3])])])}
+$('csv').onclick=async()=>{const d=new Date(),n=`grain-inventory-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.xlsx`;
+ try{await dl.save({filename:n,data:report()})}catch{toast('The file was not saved.')}};
 
 $('nEdit').onclick=()=>{$('nText').value=notes;$('nErr').textContent='';$('nd').showModal()};
 $('ndF').onsubmit=async e=>{e.preventDefault();if(busy||!notesOk)return;busy=true;const old=notes;try{await db.doc('board/notes').set({text:$('nText').value.trim()});$('nd').close();toast('Notes saved',()=>db.doc('board/notes').set({text:old}))}catch(x){$('nErr').textContent=oops(x)}finally{busy=false}};
-const FI=['amt','note','dName','dCap','dType','nText','aYard','aFrom','aTo','aCap','aType'];
+const FI=['amt','note','dName','dCap','dType','nText','aYard','aFrom','aTo','aCap','aType','aPer'];
 function restore(){const d=pend;pend=null;if(!d?.open)return;
  if(d.open==='nd'){$('nd').showModal()}else if(d.open==='ed'){if(!get(d.cur))return;openBin(d.cur);const m=document.querySelector(`[name=mode][value="${d.mode}"]`);if(m)m.checked=true;if($('crop-'+d.pick))$('crop-'+d.pick).checked=true;$('det').open=!!d.det}else openAdd();
  for(const i of FI)if(d.v?.[i]!=null)$(i).value=d.v[i];if(d.open==='ed')preview()}
@@ -430,11 +506,12 @@ async function start(d){d=d||{};pend=d;if(d.crop)crop=d.crop;
  try{db=await app.use('db')}catch{}
  if(!db){clearTimeout(late);return say('Not connected.')}
  db.doc('board/notes').onSnapshot(s=>{if(s.metadata.fromCache&&!s.exists)return;notes=String(s.data()?.text||'');$('nb').textContent=notes||'Nothing noted.';if(!s.metadata.fromCache){notesOk=true;$('nEdit').disabled=false}},()=>{$('nEdit').disabled=true});
+ db.doc('board/yards').onSnapshot(s=>{if(s.metadata.fromCache&&!s.exists)return;setYards(s.data());if(loaded)draw()},()=>{});
  db.doc('board/prices').onSnapshot(s=>{if(s.metadata.fromCache&&!s.exists)return;prices=s.data()||{};if(!s.metadata.fromCache)pricesOk=true;if(loaded)value()},()=>{});
  db.collection('bins').onSnapshot(s=>{
   if(!s.metadata.fromCache){clearTimeout(late);say('')}else if(!s.size)return;else if(!loaded)say('');
   bins=s.docs.map(x=>{const b=x.data();return{...b,id:x.id,name:String(b.name??''),cap:+b.cap||0,amt:+b.amt||0,crop:C[b.crop]?b.crop:'',log:Array.isArray(b.log)?b.log:[]}}).sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}));
-  loaded=true;$('hint').hidden=false;$('add').disabled=false;$('csv').hidden=!dl;draw();if($('ed').open){if(get(cur)){if($('pre').className!=='bad')preview()}else $('ed').close()}
+  loaded=true;$('hint').hidden=false;$('add').disabled=$('yAdd').disabled=false;$('csv').hidden=!dl;draw();if($('ed').open){if(get(cur)){if($('pre').className!=='bad')preview()}else $('ed').close()}
   if(pend)restore();if(!who&&!s.metadata.fromCache&&!document.querySelector('dialog[open]'))askName()},
  e=>{clearTimeout(late);say('Lost the connection to your bins. Close this page and open it again.')});
 }
