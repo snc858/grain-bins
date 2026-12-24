@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-v="20261223213432"><head><meta charset="utf-8">
+<html lang="en" data-v="20261223214450"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Grain bin inventory</title>
 <meta name="robots" content="noindex">
@@ -150,8 +150,8 @@ body.off{background:var(--bg)}body.off #board{display:none}#stat.bad{border-colo
 <form id="edF" novalidate>
 <fieldset><legend>What are you doing?</legend><div class="pick">
 <label><input type="radio" name="mode" id="mSet" value="set" checked>Set amount</label>
-<label><input type="radio" name="mode" id="mIn" value="in">Haul in</label>
-<label><input type="radio" name="mode" id="mOut" value="out">Haul out</label></div></fieldset>
+<label><input type="radio" name="mode" id="mIn" value="in">Filling bin</label>
+<label><input type="radio" name="mode" id="mOut" value="out">Emptying bin</label></div></fieldset>
 <fieldset id="cropBox"><legend>Crop</legend><div class="pick" id="cropPick"></div></fieldset>
 <label><span id="amtL">Bushels in the bin</span><input id="amt" inputmode="decimal" autocomplete="off"></label>
 <div id="quick" hidden></div>
@@ -397,7 +397,7 @@ function plan(){const b=get(cur),m=mode(),v=num($('amt').value),c=m==='out'?b.cr
  if(m==='in'&&b.amt&&c!==b.crop)w.push(`This bin has ${low(b.crop)} in it now. Saving will label all of it ${low(c)}.`);
  return{a,c:a?c:'',cp,w:w.join(' ')}}
 function preview(from){const b=get(cur);if(!b)return;const m=mode();
- $('cropBox').hidden=m==='out';const un=U(m==='out'?b.crop:pickd())==='mT'?'Tonnes':'Bushels',cp0=capIn(b,pickd());$('amtL').textContent=un+(m==='set'?' in the bin':m==='in'?' hauled in':' hauled out');
+ $('cropBox').hidden=m==='out';const un=U(m==='out'?b.crop:pickd())==='mT'?'Tonnes':'Bushels',cp0=capIn(b,pickd());$('amtL').textContent=un+(m==='set'?' in the bin':m==='in'?' going in':' coming out');
  $('rng').hidden=m!=='set'||!b.cap;const qs=un==='Tonnes'?[1,5,20]:[100,500,1000];$('quick').hidden=m==='set';$('quick').innerHTML=qs.map(n=>`<button type="button" id="q-${n}" data-n="${n}">+${f(n)}</button>`).join('');const p=plan();
  if(from!=='rng'&&m==='set')$('rng').value=cp0&&p.a?Math.min(100,p.a/cp0*100):0;
  $('pre').className=p.err||p.w?'bad':'';
