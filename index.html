@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-v="20261223214450"><head><meta charset="utf-8">
+<html lang="en" data-v="20261223221403"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Grain bin inventory</title>
 <meta name="robots" content="noindex">
@@ -82,6 +82,7 @@ textarea{width:100%;min-height:180px;font:inherit;font-size:16px;color:inherit;b
 #zm{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}#yEd{margin-right:auto}.top button{white-space:nowrap;flex:none}#zm button{min-width:48px;padding:6px 12px}#zm button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .sc{--u:var(--zu,inherit)!important}#stage.zm #mid,#stage.zm #nts{position:static!important;width:auto!important}
 #map h2 button{all:unset;cursor:pointer;font:inherit}#map h2 button:hover{text-decoration:underline}#map h2 button:focus-visible{outline:3px solid var(--act);outline-offset:3px}#map .none{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));margin:0;color:var(--mute);font-size:calc(17*var(--u))}
+button.kill{color:var(--bad);border-color:var(--bad)}button.kill.full{background:var(--bad);color:var(--bg)}#del{width:100%;margin-top:10px}
 .ck{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}.ck input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--act)}
 #list button{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;min-height:60px;padding:8px 6px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;text-align:left;font-weight:500}
 #list b{font:600 20px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;grid-row:span 2;text-align:center}#list em{grid-column:2/-1;font-style:normal;font-size:15px;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -166,7 +167,8 @@ body.off{background:var(--bg)}body.off #board{display:none}#stat.bad{border-colo
 <label>Type<select id="dType"><option value="grain">Grain bin</option><option value="fert">Fert bin</option></select></label>
 <label class="ck" id="dNlL"><input type="checkbox" id="dNl">Start a new row at this bin</label>
 <p id="dErr" class="bad" role="status"></p>
-<div class="end"><button type="button" id="del" class="l">Remove bin</button><button type="button" id="dSave" class="go">Save bin details</button></div></div></details>
+<div class="end"><button type="button" id="dSave" class="go">Save bin details</button></div></div></details>
+<button type="button" id="del" class="kill">Delete this bin</button>
 </dialog>
 
 <dialog id="ad" aria-labelledby="adT"><h2 id="adT">Add bins</h2><p class="mute">Add one bin, or a run of bins that are the same size.</p>
@@ -182,7 +184,8 @@ body.off{background:var(--bg)}body.off #board{display:none}#stat.bad{border-colo
 <label>Yard name<input id="yN" maxlength="30" autocomplete="off" autocapitalize="words"></label>
 <label>Bins side by side<input id="yP" inputmode="numeric" autocomplete="off"></label><p class="mute" id="yH"></p>
 <p id="yE" class="bad" role="status"></p>
-<div class="end"><button type="button" id="yDel" class="l">Remove yard</button><button type="button" data-x>Cancel</button><button class="go" id="yGo"></button></div></form></dialog>
+<div class="end"><button type="button" id="yDel" class="l kill">Delete yard</button><button type="button" data-x>Cancel</button><button class="go" id="yGo"></button></div></form></dialog>
+<dialog id="sd" aria-labelledby="sT"><h2 id="sT"></h2><p id="sB"></p><div class="end" style="margin-top:16px"><button type="button" data-x autofocus>Keep it</button><button type="button" id="sGo" class="kill full"></button></div></dialog>
 <dialog id="wd" aria-labelledby="wT"><h2 id="wT">What's your name?</h2><p class="mute">It shows beside the changes you make, so everyone can see who did what. You only enter it once on this device.</p>
 <form id="wF"><label>Name<input id="wN" maxlength="24" autocomplete="given-name" autocapitalize="words"></label><p id="wE" class="bad" role="status"></p><div class="end"><button class="go">Save name</button></div></form></dialog>
 <dialog id="nd" aria-labelledby="ndT"><h2 id="ndT">Notes</h2><form id="ndF"><textarea id="nText" maxlength="4000" aria-label="Notes"></textarea><p id="nErr" class="bad" role="status"></p><div class="end"><button type="button" data-x>Cancel</button><button class="go">Save notes</button></div></form></dialog>
@@ -258,7 +261,7 @@ const yn=id=>YARDS.find(y=>y[0]===id)?.[1]||'',ys=id=>yn(id).replace(/ yard$/i,'
 const perOf=id=>{const n=Math.round(+yards[id]?.per);return n>=1&&n<=40?n:12};
 /* the first three yards are built in; the rest, and any new names, come from the saved data */
 function setYards(o){yards=o&&typeof o==='object'?o:{};const more=Object.keys(yards).filter(k=>yards[k]&&yards[k].name&&!FIRST.some(y=>y[0]===k)).sort((a,b)=>(+yards[a].at||0)-(+yards[b].at||0));
- YARDS.splice(0,YARDS.length,...FIRST.map(([k,n])=>[k,String(yards[k]?.name||n)]),...more.map(k=>[k,String(yards[k].name)]));
+ YARDS.splice(0,YARDS.length,...FIRST.filter(([k])=>!yards[k]?.gone).map(([k,n])=>[k,String(yards[k]?.name||n)]),...more.map(k=>[k,String(yards[k].name)]));
  if(want&&isTab(want)){tab=want;want=''}const v=$('aYard').value;$('aYard').innerHTML=YARDS.map(([i,n])=>`<option value="${esc(i)}">${esc(n)}</option>`).join('');if(yn(v))$('aYard').value=v}
 const CROPS=[['wheat','Wheat','#d6a243'],['durum','Durum','#b0733a'],['canola','Canola','#e3c93a'],['blacklentil','Black lentil','light-dark(#3d414b,#80858f)'],['greenlentil','Small green lentil','#7f9a55'],['redlentil','Red lentil','#c4604a'],['chickpea','Chickpea','#d9bf95'],['triticale','Triticale','#a3a680'],['rye','Rye','#86694f'],['screenings','Screenings','#8f959b'],['fert','Fert','#5e8fc4']];
 const $=i=>document.getElementById(i),C=Object.fromEntries(CROPS.map(c=>[c[0],c]));
@@ -286,7 +289,7 @@ function place(only,floor=0){const P={},heads=[],g=i=>get(i),pad=n=>String(n).pa
  /* added bins run left to right, as many side by side as the yard is set to */
  const flow=(yard,x0,y)=>{let xx=x0,yy=y,n=0,any=0,rh=0;const per=perOf(yard);for(const b of bins)if(b.yard===yard&&!P[b.id]){const d=dia(b);if(any&&(n>=per||b.nl)){xx=x0;yy+=rh;n=rh=0}P[b.id]={x:xx+Math.max(d,82)/2,y:yy+d/2,d};xx+=Math.max(d,82)+4;W=Math.max(W,xx+6);n++;rh=Math.max(rh,d+46);any=1}return any?yy+rh:y};
  const mine=id=>b=>b.yard===id&&!P[b.id];
- const bot=!only||only==='home'?flow('home',4,y2+98):y2+98;const ly=bot+8;
+ const bot=!only||only==='home'?flow('home',4,y2+98):y2+98;const ly=yn('home')?bot+8:8;
  let y=ly+44;const cy={},lb=n=>{const b=g('fife-'+n);return b&&(has(b)||b.note||b.type==='fert')?(has(b)?21:4)+(b.note||b.type==='fert'?(b.note||'').length>11?32:17:0):0};for(const n of FA){const d=dia(g('fife-'+n));cy[n]=y+d/2;put('fife-'+n,62,cy[n]);y+=d+3+lb(n)}
  let f=-99;for(const [n,k] of FB){const d=dia(g('fife-'+n)),c=Math.max(cy[FA[k]],f+d/2+2);put('fife-'+n,226,c);f=c+d/2+lb(n)}
  y=Math.max(y,f)+10;if(only==='fife')flow('fife',4,y);
@@ -294,7 +297,7 @@ function place(only,floor=0){const P={},heads=[],g=i=>get(i),pad=n=>String(n).pa
  const mx=a=>Math.max(...a.map(([n])=>dia(g('killdeer-'+n)))),k1=ly+48+mx(KA)/2,k2=k1+mx(KA)/2+mx(KB)/2+52;row(KA,k1);row(KB,k2);
  const ky=k2+mx(KB)/2+42,ny=ky+6;if(only==='killdeer')flow('killdeer',690,ky);
  if(only){if(!FIRST.some(v=>v[0]===only))flow(only,4,4);return{P,ly,ny,h:0,W,heads}}
- heads.push(['home',yn('home'),4,0],['fife',yn('fife'),4,ly],['killdeer',yn('killdeer'),790,ly]);
+ heads.push(...[['home',yn('home'),4,0],['fife',yn('fife'),4,ly],['killdeer',yn('killdeer'),790,ly]].filter(h=>h[1]));
  let h=Math.max(y+8,ny+150,ly+520);const base=h;
  for(const [id,n] of YARDS){if(id==='home')continue;const first=id==='fife'||id==='killdeer',any=bins.some(mine(id));if(first&&!any)continue;if(h===base)h=Math.max(h,floor)+10;
   heads.push([id,first?n+', more bins':n,4,h]);if(any)h=flow(id,4,h+44)+14;else{heads.at(-1).push('No bins yet. Use Add bins to put some here.');h+=90}}
@@ -337,7 +340,7 @@ $('vRows').addEventListener('change',async e=>{const i=e.target.dataset.p;if(!i)
 $('vGo').onclick=()=>$('val').scrollIntoView();
 $('vRows').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 function draw(){
- if(!loaded)return;if(!isTab(tab)){want=tab;tab='home'}value();activity();const foc=document.activeElement?.dataset?.k;
+ if(!loaded)return;if(!isTab(tab)){want=tab;tab=YARDS[0]?.[0]||'totals'}value();activity();const foc=document.activeElement?.dataset?.k;
  const at=Math.max(0,...bins.map(b=>+b.at||0));$('day').textContent=at?new Date(at).toLocaleDateString('en-CA',{month:'short',day:'numeric'}).replace('.',''):'';
  const ph=mq.matches,here=yn(tab),L=place(ph&&here?tab:''),S=$('stage').style;$('map').style.setProperty('--h',L.h);S.setProperty('--ly',L.ly);S.setProperty('--ny',L.ny);
  $('nav').innerHTML=[...YARDS.map(([i])=>[i,ys(i)]),['totals','Totals'],['value','Value'],['+','Add yard']].map(([i,n])=>`<button data-t="${esc(i)}" data-k="t-${esc(i)}">${esc(n)}</button>`).join('');
@@ -379,7 +382,7 @@ function zoom(){const q=sizes(),sc=$('sc'),u=z==='fit'?q.fit:q.one*z,old=+sc.dat
 $('zm').onclick=e=>{const k=e.target.closest('button')?.dataset.z;if(!k)return;const q=sizes(),now=(z==='fit'?q.fit:q.one*z)/q.one;z=k==='fit'?(z==='fit'?1:'fit'):Math.min(3,Math.max(Math.min(q.fit/q.one,1)*.5,k==='+'?now*1.25:now/1.25));if(z!=='fit'&&Math.abs(z-1)<.04)z=1;try{localStorage.setItem('zoom',z)}catch{}draw()};
 let lastW=0;new ResizeObserver(e=>{const w=Math.round(e[0].contentRect.width);if(w!==lastW){lastW=w;requestAnimationFrame(draw)}}).observe($('stage'));
 const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
-function toast(t,u){undo=u||null;$('toast').firstChild.textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,u?12000:6000)}
+function toast(t,u,ms){undo=u||null;$('toast').firstChild.textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,ms||(u?12000:6000))}
 const oops=e=>e?.code==='invalid_argument'?"Not saved. You may only have view access to this page.":e?.code==='quota_exceeded'?'Not saved. Storage is full.':"Not saved. Check your connection and try again.";
 const body=b=>{const {id,...d}=b;return JSON.parse(JSON.stringify(d))};
 const mode=()=>document.querySelector('[name=mode]:checked').value;
@@ -431,9 +434,9 @@ $('dSave').onclick=()=>{const b=get(cur),n=$('dName').value.trim(),c=$('dCap').v
  if(!b)return;if(!n||!(c>=0))return $('dErr').textContent='Enter a bin number, and the size as a number.';
  if(bins.some(x=>x.id!==cur&&x.yard===b.yard&&x.name.toLowerCase()===n.toLowerCase()))return $('dErr').textContent=`This yard already has a bin ${n}.`;
  const fl=b.full&&c?{amt:capIn({cap:c},b.crop),full:false,at:Date.now()}:{};put(cur,{name:n,cap:c,type:$('dType').value,nl:$('dNl').checked,...fl,log:[...(b.log||[]),{t:Date.now(),w:who,k:'size'}].slice(-15)},`Bin ${n} updated`)};
-$('del').onclick=async()=>{const b=get(cur);if(!b||busy)return;busy=true;const old=body(b);try{await db.doc('bins/'+b.id).delete();$('ed').close();toast(`Bin ${b.name} removed`,()=>db.doc('bins/'+b.id).set(old))}catch(e){$('dErr').textContent=oops(e)}finally{busy=false}};
+$('del').onclick=()=>{const b=get(cur);if(!b)return;const w=inside([b]);sure(`Delete bin ${b.name}?`,`${yn(b.yard)}. ${w?`It has ${w.replace(' of grain',' of '+low(b.crop))} in it.`:'It is empty.'} It comes off everyone's board.`,'Delete bin',async()=>{const old=body(get(b.id)||b);await db.doc('bins/'+b.id).delete();$('ed').close();toast(`Bin ${b.name} deleted`,()=>db.doc('bins/'+b.id).set(old),30000)})};
 
-function openAdd(y){$('aYard').value=y||(mq.matches&&tab!=='totals'&&tab!=='value'?tab:'home');$('aErr').textContent='';$('aPer').value=perOf($('aYard').value);$('aNl').checked=false;$('ad').showModal();$('aFrom').focus()}
+function openAdd(y){$('aYard').value=y||(mq.matches&&tab!=='totals'&&tab!=='value'?tab:YARDS[0][0]);$('aErr').textContent='';$('aPer').value=perOf($('aYard').value);$('aNl').checked=false;$('ad').showModal();$('aFrom').focus()}
 $('aYard').onchange=()=>$('aPer').value=perOf($('aYard').value);
 $('adF').onsubmit=async e=>{e.preventDefault();if(busy)return;const y=$('aYard').value,a=$('aFrom').value.trim(),z=$('aTo').value.trim(),cap=$('aCap').value.trim()?num($('aCap').value):0,type=$('aType').value,er=t=>$('aErr').textContent=t;
  if(!a)return er('Enter a bin number.');if(!(cap>=0))return er('Enter the bin size as a number, or leave it blank.');
@@ -446,7 +449,7 @@ $('adF').onsubmit=async e=>{e.preventDefault();if(busy)return;const y=$('aYard')
 for(const b of document.querySelectorAll('[data-x]'))b.onclick=()=>b.closest('dialog').close();
 $('add').onclick=()=>openAdd();
 let ye='';
-function openYard(id){ye=id;const own=id&&!FIRST.some(y=>y[0]===id);$('yT').textContent=id?'Edit yard':'Add a yard';$('yN').value=id?yn(id):'';$('yP').value=perOf(id);$('yH').textContent=own||!id?'How many bins sit in a row before the next row starts.':'This is for bins you add. The ones from your whiteboard stay where they are.';$('yGo').textContent=id?'Save':'Add yard';$('yDel').hidden=!own;$('yE').textContent='';$('yd').showModal();if(!id)$('yN').focus()}
+function openYard(id){ye=id;const own=id&&!FIRST.some(y=>y[0]===id),last=YARDS.length<2;$('yT').textContent=id?'Edit yard':'Add a yard';$('yN').value=id?yn(id):'';$('yP').value=perOf(id);$('yH').textContent=own||!id?'How many bins sit in a row before the next row starts.':'This is for bins you add. The ones from your whiteboard stay where they are.';$('yGo').textContent=id?'Save':'Add yard';$('yDel').hidden=!id||last;$('yE').textContent='';$('yd').showModal();if(!id)$('yN').focus()}
 $('yAdd').onclick=()=>openYard('');$('yEd').onclick=()=>openYard(tab);
 $('yF').onsubmit=async e=>{e.preventDefault();if(busy)return;const n=$('yN').value.trim().replace(/\s+/g,' '),p=num($('yP').value),er=t=>$('yE').textContent=t;
  if(!n)return er('Give the yard a name.');if(YARDS.some(y=>y[0]!==ye&&(y[1].toLowerCase()===n.toLowerCase()||y[1].replace(/ yard$/i,'').toLowerCase()===n.replace(/ yard$/i,'').toLowerCase())))return er('There is already a yard with that name.');
@@ -455,8 +458,14 @@ $('yF').onsubmit=async e=>{e.preventDefault();if(busy)return;const n=$('yN').val
  try{if(!ye)want=id;await db.doc('board/yards').update({[id]:ye?{name:n,per:p}:{name:n,per:p,at:Date.now(),w:who}});$('yd').close();
   if(old)toast(`${n} saved`,()=>db.doc('board/yards').update({[id]:old}));else{try{localStorage.setItem('tab',id)}catch{}toast(`${n} added. Now add its bins.`);openAdd(id)}}
  catch(x){er(oops(x))}finally{busy=false}};
-$('yDel').onclick=async()=>{const id=ye,old={...yards[id]},k=bins.filter(b=>b.yard===id).length;if(k)return $('yE').textContent=`Remove its ${k} ${k===1?'bin':'bins'} first. Tap a bin, then Bin number, size and type.`;
- if(busy)return;busy=true;try{await db.doc('board/yards').update({[id]:null});$('yd').close();toast(`${old.name} removed`,()=>db.doc('board/yards').update({[id]:old}))}catch(x){$('yE').textContent=oops(x)}finally{busy=false}};
+/* deleting always asks first, and can be undone for a while after */
+let doIt=null;const sure=(t,b,go,f)=>{$('sT').textContent=t;$('sB').textContent=b;$('sGo').textContent=go;doIt=f;$('sd').showModal()};
+$('sGo').onclick=async()=>{const f=doIt;doIt=null;if(!f||busy)return;busy=true;try{await f()}catch(x){toast(oops(x))}finally{busy=false;$('sd').close()}};
+const inside=a=>{const g=sum(a.filter(b=>b.crop!=='fert'),'amt'),t=sum(a.filter(b=>b.crop==='fert'),'amt'),k=a.filter(b=>b.full&&!b.amt).length;return[g?`${f(g)} bu of grain`:'',t?`${f(t)} tonnes of fert`:'',k?`${k} marked full`:''].filter(Boolean).join(' and ')};
+$('yDel').onclick=()=>{const id=ye,n=yn(id),own=!FIRST.some(y=>y[0]===id),a=bins.filter(b=>b.yard===id),k=`${a.length} ${a.length===1?'bin':'bins'}`,w=inside(a);
+ sure(`Delete ${n}?`,a.length?`This also deletes its ${k}${w?`, which have ${w} in them`:', all empty'}. It comes off everyone's board.`:"It has no bins. It comes off everyone's board.",'Delete yard',async()=>{const now=bins.filter(b=>b.yard===id),old=now.map(b=>[b.id,body(b)]),y={...yards[id]};
+  for(const [i] of old)await db.doc('bins/'+i).delete();await db.doc('board/yards').update({[id]:own?null:{gone:true}});$('yd').close();
+  toast(`${n} deleted`,async()=>{await db.doc('board/yards').update({[id]:own?y:{gone:false}});for(const [i,d] of old)await db.doc('bins/'+i).set(d)},30000)})};
 $('undo').onclick=async()=>{const u=undo;undo=null;if(!u)return;try{await u();toast('Change undone')}catch(e){toast(oops(e))}};
 document.querySelector('main').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.y)return openYard(d.y);if(d.c){crop=crop===d.c?'':d.c;draw()}else if(d.b)openBin(d.b)};
